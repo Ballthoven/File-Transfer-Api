@@ -52,10 +52,6 @@ public ResponseEntity<String> shareFile(@RequestBody ShareRequest request) {
     String fileName = request.fileName;
     String targetUser = request.targetUser;
 
-    System.out.println("\n========== SHARE DEBUG ==========");
-    System.out.println("User: " + currentUsername);
-    System.out.println("Sharing File: " + fileName);
-    System.out.println("With: " + targetUser);
 
 
     java.util.Optional<com.example.File_Sharing_Collab_with_JWT.model.FileAccess> existingAccess = fileAccessRepository
@@ -75,40 +71,24 @@ public ResponseEntity<String> shareFile(@RequestBody ShareRequest request) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         String username = auth.getName();
 
-        System.out.println("\n========== DEBUG START ==========");
-        System.out.println(" receiver -> " + username);
-        System.out.println(" file     -> " + fileName);
-
-        System.out.println(" DUMPING DATABASE TABLE (file_access):");
         var allRows = fileAccessRepository.findAll();
 
-        if (allRows.isEmpty()) {
-            System.out.println("   Omor !! The Database is EMPTY! Upload didn't save shit");
-        } else {
-            for (com.example.File_Sharing_Collab_with_JWT.model.FileAccess row : allRows) {
-                System.out.println("   Row ID " + row.getId() + ": File=[" + row.getFileName() + "] User=[" + row.getAllowedUsername() + "]");
-            }
-        }
+        // if (allRows.isEmpty()) {
+        //     System.out.println("   Omor !! The Database is EMPTY! Upload didn't save shit");
+        // } else {
+        //     for (com.example.File_Sharing_Collab_with_JWT.model.FileAccess row : allRows) {
+        //         System.out.println("   Row ID " + row.getId() + ": File=[" + row.getFileName() + "] User=[" + row.getAllowedUsername() + "]");
+        //     }
+        // }
 
         boolean isAllowed = fileAccessRepository
                 .findByFileNameAndAllowedUsername(fileName, auth.getName())
                 .isPresent();
 
-        System.out.println("RESULT: Allowed? -> " + isAllowed);
-        System.out.println("========== DEBUG END ==========\n");
-
-        if (!isAllowed) {
-            System.out.println("BLOCKING REQUEST: User is NOT allowed!");
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
-        else {
-            System.out.println(" PASSING REQUEST: User is allowed. Attempting to read file...");
-        }
-
+       
         try {
             Path filepath = fileStorageService.loadFile(fileName);
 
-            System.out.println(" LOOKING FOR FILE AT: " + filepath.toAbsolutePath());
 
             Resource resource = new UrlResource(filepath.toUri());
             if (resource.exists() && resource.isReadable()) {
